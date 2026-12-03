@@ -129,16 +129,11 @@ if(WIN32)
   )
   FILE(ARCHIVE_EXTRACT
     INPUT "${CMAKE_BINARY_DIR}/_deps/audacious.tar.bz2"
-    DESTINATION "_deps/audacious"
+    DESTINATION "${CMAKE_BINARY_DIR}/_deps/audacious"
   )
-  FILE(COPY "${CMAKE_BINARY_DIR}/_deps/audacious/audacious-${audacious_VERSION}/"
-    DESTINATION "_deps/audacious-src"
-    FOLLOW_SYMLINK_CHAIN
-  )
-  FILE(REMOVE_RECURSE "${CMAKE_BINARY_DIR}/_deps/audacious")
-  FILE(REMOVE "${CMAKE_BINARY_DIR}/_deps/audacious.tar.bz2")
+  set(AUDACIOUS_SOURCE_DIR "${CMAKE_BINARY_DIR}/_deps/audacious/audacious-${audacious_VERSION}")
   ExternalProject_Add(audacious
-    SOURCE_DIR "${CMAKE_BINARY_DIR}/_deps/audacious-src"
+    SOURCE_DIR "${AUDACIOUS_SOURCE_DIR}"
     BINARY_DIR "${CMAKE_BINARY_DIR}/_deps/audacious-build"
     CONFIGURE_COMMAND "${MESON_EXECUTABLE}" setup <BINARY_DIR> <SOURCE_DIR>
       --prefix=${AUDACIOUS_INSTALL_DIR}
