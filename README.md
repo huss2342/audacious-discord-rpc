@@ -12,7 +12,7 @@ Show the track playing in [Audacious](https://audacious-media-player.org/) as Di
 
 ## Install
 
-Download the matching `discord-rpc.so` or `discord-rpc.dll` from [Releases](https://github.com/huss2342/audacious-discord-rpc/releases/latest). Audacious must be installed outside a sandbox that blocks third-party plugins, and Discord desktop must be running.
+Download a matching `discord-rpc.so` or `discord-rpc.dll` from [Releases](https://github.com/huss2342/audacious-discord-rpc/releases/latest) when a release is available, or build the plugin from source using the steps below. Audacious must be installed outside a sandbox that blocks third-party plugins, and Discord desktop must be running.
 
 ### Linux
 
