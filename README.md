@@ -2,6 +2,8 @@
 
 Show the track playing in [Audacious](https://audacious-media-player.org/) as Discord Rich Presence on Linux and Windows.
 
+![Audacious playing a track, and the same track shown as "Listening to Audacious" on a Discord profile with title, artist, album, and elapsed progress](.github/img/presence.png)
+
 ## Features
 
 - Uses Discord's `Listening` activity with elapsed playback progress.
@@ -64,6 +66,8 @@ Use the File Explorer steps if your PowerShell policy still blocks the script. S
 ### Enable in Audacious
 
 Open Discord desktop, then start Audacious. Open **File → Settings → Plugins → General** and enable **Discord RPC**. Some Audacious interfaces expose the plugin list under **Services → Plug-Ins**. Select the plugin's **Settings** to adjust the display mode or opt in to album-cover lookup.
+
+![Discord RPC in the Audacious General plugins list; tick its box to enable it](.github/img/plugins-menu.png)
 
 ### Update or uninstall
 
