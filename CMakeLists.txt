@@ -28,7 +28,7 @@ endif()
 
 project(
   audacious-discord-rpc
-    VERSION 2.4.0
+    VERSION 2.4.1
     HOMEPAGE_URL https://github.com/huss2342/audacious-discord-rpc
     LANGUAGES CXX
 )

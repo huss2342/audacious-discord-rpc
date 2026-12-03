@@ -35,11 +35,11 @@ if ($Uninstall) {
 }
 
 if (-not $PluginPath) {
-    throw 'Pass -PluginPath with the built or downloaded discord-rpc.dll.'
+    $PluginPath = Join-Path $PSScriptRoot $pluginName
 }
 $PluginPath = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($PluginPath)
 if (-not (Test-Path -LiteralPath $PluginPath -PathType Leaf)) {
-    throw "Plugin file not found: $PluginPath"
+    throw "Plugin file not found: $PluginPath. Pass -PluginPath to select a different file."
 }
 
 New-Item -ItemType Directory -Path $PluginDir -Force | Out-Null

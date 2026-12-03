@@ -19,13 +19,11 @@ Download the archive for your operating system from [Releases](https://github.co
 | Windows | `audacious-discord-rpc-windows-x86_64.zip` | Windows 10 or newer and 64-bit Audacious 4.6.x from the [official download page](https://audacious-media-player.org/download). |
 | Linux | `audacious-discord-rpc-linux-x86_64.tar.gz` | Audacious 4.6+ and libcurl. The binary is built on Ubuntu 24.04 and needs compatible glibc and C++ runtimes. Build from source if your distribution cannot load it. |
 
-Release assets include a `SHA256SUMS.txt` file to verify the archive before extracting it. Use `sha256sum --check --ignore-missing SHA256SUMS.txt` on Linux or compare `Get-FileHash .\audacious-discord-rpc-windows-x86_64.zip -Algorithm SHA256` with the Windows entry on PowerShell.
-
 Close Audacious before installing or replacing the plugin.
 
 ### Linux
 
-Extract the archive and run the bundled installer from the extraction directory.
+Download `SHA256SUMS.txt` from the same release and verify the archive with `sha256sum --check --ignore-missing SHA256SUMS.txt` before extracting it. Run the bundled installer from the extraction directory.
 
 ```sh
 mkdir audacious-discord-rpc-linux-x86_64
@@ -38,15 +36,30 @@ The installer looks up the plugin directory via `pkg-config`, which may require 
 
 ### Windows
 
-In PowerShell, extract the archive and run the bundled installer with write access to the Audacious installation.
+1. Download the Windows ZIP and `SHA256SUMS.txt` from the same GitHub release. In PowerShell, run `Get-FileHash -LiteralPath .\audacious-discord-rpc-windows-x86_64.zip -Algorithm SHA256` from the download folder. Confirm the hash matches the ZIP entry in `SHA256SUMS.txt` before extracting it.
+2. With Audacious closed, open the extracted ZIP folder in File Explorer and copy `discord-rpc.dll` to `lib\audacious\General` inside your Audacious installation.
+   - The usual destination is `C:\Program Files (x86)\Audacious\lib\audacious\General`. If Audacious is installed under `C:\Program Files\Audacious`, use its `lib\audacious\General` folder.
+   - For a portable install, use the `lib\audacious\General` folder in the extracted Audacious distribution. You need write access to the destination. A folder under Program Files may prompt for administrator approval.
+3. Start Discord and Audacious, then enable the plugin as described below.
+
+#### Optional PowerShell installer
+
+From the extracted plugin folder, run the installer with write access to the Audacious plugin directory.
 
 ```powershell
-Expand-Archive .\audacious-discord-rpc-windows-x86_64.zip
-Set-Location .\audacious-discord-rpc-windows-x86_64
 .\install.ps1 -PluginPath .\discord-rpc.dll
 ```
 
-For a portable or custom Windows install, pass `-PluginDir` with the full path to its `lib\audacious\General` directory. If PowerShell blocks the downloaded script, you can copy `discord-rpc.dll` into that directory directly.
+Pass `-PluginDir` with the full path to your `lib\audacious\General` directory for portable or custom installations. Starting with v2.4.1, `-PluginPath` is optional when `discord-rpc.dll` is beside `install.ps1`.
+
+Windows may mark scripts extracted from a downloaded ZIP as coming from the internet. If the installer reports that the script is unsigned and `Get-ExecutionPolicy` returns `RemoteSigned`, verify the ZIP hash as described above and review the installer before unblocking that one file.
+
+```powershell
+Unblock-File -LiteralPath .\install.ps1
+.\install.ps1 -PluginPath .\discord-rpc.dll
+```
+
+Use the File Explorer steps if your PowerShell policy still blocks the script. See [Microsoft's guidance on Unblock-File](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.utility/unblock-file).
 
 ### Enable in Audacious
 
@@ -54,7 +67,9 @@ Open Discord desktop, then start Audacious. Open **File → Settings → Plugins
 
 ### Update or uninstall
 
-Close Audacious. To update, run the installer again with `--force` on Linux or `-Force` on Windows. The installer backs up the existing plugin beside the replacement. To uninstall from the extraction directory, run `bash ./install.sh --uninstall` or `.\install.ps1 -Uninstall`. Use the same custom directory option if you supplied one during installation.
+Close Audacious. To update with an installer, add `--force` on Linux or `-Force` on Windows to back up the existing plugin before replacing it. To uninstall, run `bash ./install.sh --uninstall` or `.\install.ps1 -Uninstall` from the extraction folder. Use the same custom directory option if you supplied one during installation.
+
+If you installed manually on Windows, move the old `discord-rpc.dll` out of the `General` folder before copying in an update. To uninstall, remove `discord-rpc.dll` from that folder.
 
 ## Build and test
 

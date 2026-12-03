@@ -47,7 +47,7 @@ From PowerShell, run the installer fixture and, with Audacious closed, install t
 .\tools\install.ps1 -PluginPath .\build\discord-rpc.dll
 ```
 
-Use `-PluginDir` for a custom installation as described in the [README](../README.md#windows).
+Use `-PluginDir` for a custom installation. You can also copy `build\discord-rpc.dll` directly into the Audacious `lib\audacious\General` folder. See the [Windows installation steps](../README.md#windows) for destination paths and what to do if PowerShell blocks a downloaded installer.
 
 ## CMake installation
 
@@ -57,7 +57,7 @@ Use `-PluginDir` for a custom installation as described in the [README](../READM
 
 GitHub Actions builds both native binaries and runs the core unit tests, loopback HTTP tests, and installer fixtures on both platforms. The suites cover cover lookup, image selection, cache behavior, worker cancellation, HTTP methods, redirects, error responses, and response limits. The HTTP fixtures use a local server and need no external accounts or service tokens.
 
-Linux CI runs headless Audacious with a test tone and a local Discord IPC fixture that checks listening activity and its removal. Windows CI loads the staged DLL into the official Audacious 4.6.2 portable build and verifies playback of a generated WAV file. Use the desktop smoke test below to check activity in the Discord app.
+Linux CI runs headless Audacious with a test tone and a local Discord IPC fixture that checks listening activity and its removal. Windows CI loads the staged DLL into the official Audacious 4.6.2 portable build and verifies playback of a generated WAV file. It also extracts the release ZIP, marks its installer as an Internet download, and checks the manual copy and single-file unblock steps under Windows PowerShell's `RemoteSigned` policy. Use the desktop smoke test below to check activity in the Discord app.
 
 On Linux with GCC and `gcovr`, run:
 
@@ -82,4 +82,4 @@ With Discord desktop signed in and activity sharing enabled, install the built p
 
 ## Release
 
-Push a version tag from the intended release commit. The tag must match the project version in `CMakeLists.txt`, for example `v2.4.0` for version `2.4.0`. The workflow builds and tests both platforms before publishing the Windows ZIP, Linux tarball, and `SHA256SUMS.txt` to GitHub Releases. Runs on `main` and pull requests attach the archives as workflow artifacts.
+Push a version tag from the intended release commit. The tag must match the project version in `CMakeLists.txt`, for example `v2.4.1` for version `2.4.1`. The workflow builds and tests both platforms before publishing the Windows ZIP, Linux tarball, and `SHA256SUMS.txt` to GitHub Releases. Runs on `main` and pull requests attach the archives as workflow artifacts.

@@ -139,6 +139,10 @@ jobs:
           Copy-Item -LiteralPath 'build/_deps/glaze-src/LICENSE' -Destination (Join-Path $stage 'LICENSE-glaze.txt')
           Copy-Item -LiteralPath 'build/_deps/discord-rpc-src/LICENSE.md' -Destination (Join-Path $stage 'LICENSE-discord-presence.md')
           Compress-Archive -Path "$stage/*" -DestinationPath 'audacious-discord-rpc-windows-x86_64.zip'
+      - name: Test downloaded Windows installer under RemoteSigned
+        shell: pwsh
+        run: |
+          powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File tests/test-downloaded-install.ps1 -ArchivePath audacious-discord-rpc-windows-x86_64.zip
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: windows-package
