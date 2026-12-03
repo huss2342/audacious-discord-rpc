@@ -26,15 +26,13 @@ static int stopper_check(void* stopper_p, curl_off_t, curl_off_t, curl_off_t,
 }
 
 /**
- * Write callback for cURL.
- * @note For disclosure, I copied this from somewhere but
- *       I don’t recall where from sry...
- *
- * @param c Pointer to delivered data (non-terminated chunk)
- * @param s Chunk count? Initial read size? (always 1)
- * @param n Size of delivered data
- * @param u Pointer to whatever was passed in CURLOPT_WRITEDATA
- * @return size_t Number of bytes actually handled
+ * Append one response chunk while enforcing the shared response size limit.
+ * Returning fewer bytes than cURL supplied aborts the transfer.
+ * @param data      Non-terminated response chunk
+ * @param size      Size of each element in the chunk
+ * @param count     Number of elements in the chunk
+ * @param user_data Pointer to the response string passed to cURL
+ * @return Number of bytes accepted
  */
 static size_t write_cb(void* data, size_t size, size_t count, void* user_data) {
      auto& body = *static_cast<std::string*>(user_data);
