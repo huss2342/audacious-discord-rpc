@@ -253,6 +253,37 @@ if(BUILD_TESTING)
     target_link_options(audacious-discord-rpc-tests PRIVATE --coverage)
   endif()
   add_test(NAME core-unit-tests COMMAND audacious-discord-rpc-tests)
+
+  if(WIN32 OR CURL_FOUND)
+    find_package(Python3 QUIET COMPONENTS Interpreter)
+    if(WIN32)
+      add_executable(audacious-discord-rpc-fetch-tests
+        "tests/test_fetch.cpp"
+        "src/fetch-winhttp.cpp"
+      )
+      target_link_libraries(audacious-discord-rpc-fetch-tests PRIVATE winhttp)
+    else()
+      add_executable(audacious-discord-rpc-fetch-tests
+        "tests/test_fetch.cpp"
+        "src/fetch-curl.cpp"
+      )
+      target_link_libraries(audacious-discord-rpc-fetch-tests PRIVATE CURL::libcurl)
+    endif()
+    target_compile_features(audacious-discord-rpc-fetch-tests PRIVATE cxx_std_23)
+    target_include_directories(audacious-discord-rpc-fetch-tests PRIVATE "include")
+    if(ENABLE_COVERAGE AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+      target_compile_options(audacious-discord-rpc-fetch-tests PRIVATE --coverage -O0 -g)
+      target_link_options(audacious-discord-rpc-fetch-tests PRIVATE --coverage)
+    endif()
+    if(Python3_Interpreter_FOUND)
+      add_test(NAME http-transport-tests
+        COMMAND Python3::Interpreter
+          "${CMAKE_CURRENT_SOURCE_DIR}/tests/run_http_fixture.py"
+          --executable "$<TARGET_FILE:audacious-discord-rpc-fetch-tests>"
+      )
+      set_tests_properties(http-transport-tests PROPERTIES TIMEOUT 30)
+    endif()
+  endif()
 endif()
 
 # Once determined in the decision tree above, set the compile flag:

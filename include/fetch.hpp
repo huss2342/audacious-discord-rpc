@@ -26,6 +26,7 @@
 
 /** Timeout */
 constexpr unsigned long FETCH_TIMEO = 15000;  // [ms]
+constexpr std::size_t FETCH_MAX_RESPONSE_BYTES = 4 * 1024 * 1024;
 /** User-Agent */
 inline constexpr const char* UA
     = "Audacious-Discord-RPC/master "

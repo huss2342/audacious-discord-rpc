@@ -57,9 +57,9 @@ Linux install destination comes from `pkg-config --variable=plugin_dir audacious
 
 ## Test and coverage
 
-Run the core unit tests with `ctest --test-dir build --output-on-failure`. Tests cover cache limits/expiry/concurrency, MusicBrainz and Cover Art Archive response handling, image selection, cancellation, and worker callbacks. Installer helpers have separate Windows and Linux fixture tests.
+Run unit and local HTTP transport tests with `ctest --test-dir build --output-on-failure`. Tests cover cache limits/expiry/concurrency, MusicBrainz and Cover Art Archive response handling, image selection, cancellation, worker callbacks, and GET/HEAD/POST/PUT/custom methods, redirects, error statuses, and response limits. Installer helpers have separate Windows and Linux fixture tests.
 
-For Linux line coverage, configure with `-DENABLE_COVERAGE=ON`, build, run CTest, then run `bash tests/check-coverage.sh`. CI enforces at least 95% line coverage across `cover-cache.hpp`, `covers.hpp`, and `cover-worker.hpp`. This threshold covers isolated plugin logic; live Audacious playback and Discord IPC remain integration paths.
+For Linux line coverage, configure with `-DENABLE_COVERAGE=ON`, build, run CTest, then run `bash tests/check-coverage.sh`. CI enforces at least 95% line coverage across `cover-cache.hpp`, `covers.hpp`, `cover-worker.hpp`, and the cURL transport adapter. This threshold covers isolated plugin logic; live Audacious playback and Discord IPC remain integration paths.
 
 ## Privacy
 

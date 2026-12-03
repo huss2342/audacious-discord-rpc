@@ -40,6 +40,7 @@ jobs:
         run: >-
           gcovr --root .
           --filter 'include/(cover-cache|covers|cover-worker)\.hpp$'
+          --filter 'src/fetch-curl\.cpp$'
           --html-details "$RUNNER_TEMP/core-coverage.html"
           --xml "$RUNNER_TEMP/core-coverage.xml"
       - uses: actions/upload-artifact@v4
