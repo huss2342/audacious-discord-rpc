@@ -16,15 +16,7 @@ set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 set(CMAKE_INTERPROCEDURAL_OPTIMIZATION_RELEASE OFF)
 
-if(WIN32)
-  execute_process(COMMAND uname OUTPUT_VARIABLE uname)
-  if (NOT (uname MATCHES "^MSYS" OR uname MATCHES "^MINGW"))
-    message(FATAL_ERROR "Use MINGW64 for Windows compilation.")
-  endif()
-endif()
-
 include(FetchContent)
-include(FindPkgConfig)
 include(ExternalProject)
 find_package(Git REQUIRED)
 
@@ -36,14 +28,19 @@ endif()
 
 project(
   audacious-discord-rpc
-    VERSION 2.4
+    VERSION 2.4.0
     HOMEPAGE_URL https://github.com/huss2342/audacious-discord-rpc
     LANGUAGES CXX
 )
 
+if(WIN32 AND (NOT MINGW OR NOT "$ENV{MSYSTEM}" STREQUAL "UCRT64"))
+  message(FATAL_ERROR "Build Windows binaries from the MSYS2 UCRT64 shell.")
+endif()
+
 include(CTest)
 find_package(Threads REQUIRED)
 option(ENABLE_COVERAGE "Instrument core unit tests with gcov" OFF)
+option(DISABLE_RPC_CAF "Disable remote album cover lookup" OFF)
 
 add_library(audacious-discord-rpc MODULE "src/audacious-discord-rpc.cpp")
 target_compile_features(audacious-discord-rpc PUBLIC cxx_std_23)
@@ -125,17 +122,23 @@ target_link_options(audacious-discord-rpc
 
 if(WIN32)
   find_program(MESON_EXECUTABLE meson REQUIRED)
-  set(audacious_VERSION "4.6.1")
+  set(audacious_VERSION "4.6.2")
   set(AUDACIOUS_INSTALL_DIR "${CMAKE_BINARY_DIR}/_deps/audacious-install")
-  FILE(DOWNLOAD "https://distfiles.audacious-media-player.org/audacious-${audacious_VERSION}.tar.bz2"
-    "${CMAKE_BINARY_DIR}/_deps/audacious.tar.bz2"
-    SHOW_PROGRESS
-  )
-  FILE(ARCHIVE_EXTRACT
-    INPUT "${CMAKE_BINARY_DIR}/_deps/audacious.tar.bz2"
-    DESTINATION "${CMAKE_BINARY_DIR}/_deps/audacious"
-  )
   set(AUDACIOUS_SOURCE_DIR "${CMAKE_BINARY_DIR}/_deps/audacious/audacious-${audacious_VERSION}")
+  if(NOT EXISTS "${AUDACIOUS_SOURCE_DIR}/meson.build")
+    set(audacious_archive "${CMAKE_BINARY_DIR}/_deps/audacious-${audacious_VERSION}.tar.bz2")
+    file(DOWNLOAD "https://distfiles.audacious-media-player.org/audacious-${audacious_VERSION}.tar.bz2"
+      "${audacious_archive}"
+      EXPECTED_HASH SHA256=af4c68b7dd09304d382df18616aecd843c8efa4e4eef31bfc76abce465271c83
+      TLS_VERIFY ON
+      TIMEOUT 120
+    )
+    # Use the extracted tree directly. Copying its symlinks can fail on Windows.
+    file(ARCHIVE_EXTRACT
+      INPUT "${audacious_archive}"
+      DESTINATION "${CMAKE_BINARY_DIR}/_deps/audacious"
+    )
+  endif()
   ExternalProject_Add(audacious
     SOURCE_DIR "${AUDACIOUS_SOURCE_DIR}"
     BINARY_DIR "${CMAKE_BINARY_DIR}/_deps/audacious-build"
@@ -150,6 +153,7 @@ if(WIN32)
     INSTALL_COMMAND "${MESON_EXECUTABLE}" install -C <BINARY_DIR>
   )
 else()
+  find_package(PkgConfig REQUIRED)
   PKG_SEARCH_MODULE(AUDACIOUS REQUIRED audacious>=4.6)
   PKG_GET_VARIABLE(AUDACIOUS_PLUGIN_DIR audacious plugin_dir)
 endif()
@@ -255,7 +259,7 @@ if(BUILD_TESTING)
   add_test(NAME core-unit-tests COMMAND audacious-discord-rpc-tests)
 
   if(WIN32 OR CURL_FOUND)
-    find_package(Python3 QUIET COMPONENTS Interpreter)
+    find_package(Python3 REQUIRED COMPONENTS Interpreter)
     if(WIN32)
       add_executable(audacious-discord-rpc-fetch-tests
         "tests/test_fetch.cpp"
@@ -275,14 +279,12 @@ if(BUILD_TESTING)
       target_compile_options(audacious-discord-rpc-fetch-tests PRIVATE --coverage -O0 -g)
       target_link_options(audacious-discord-rpc-fetch-tests PRIVATE --coverage)
     endif()
-    if(Python3_Interpreter_FOUND)
-      add_test(NAME http-transport-tests
-        COMMAND Python3::Interpreter
-          "${CMAKE_CURRENT_SOURCE_DIR}/tests/run_http_fixture.py"
-          --executable "$<TARGET_FILE:audacious-discord-rpc-fetch-tests>"
-      )
-      set_tests_properties(http-transport-tests PROPERTIES TIMEOUT 30)
-    endif()
+    add_test(NAME http-transport-tests
+      COMMAND Python3::Interpreter
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/run_http_fixture.py"
+        --executable "$<TARGET_FILE:audacious-discord-rpc-fetch-tests>"
+    )
+    set_tests_properties(http-transport-tests PROPERTIES TIMEOUT 30)
   endif()
 endif()
 
@@ -343,8 +345,9 @@ else()
   set(INSTALL_DIR "${AUDACIOUS_PLUGIN_DIR}/General")
 endif()
 
+set(AUDRPC_INSTALL_PLUGIN_DIR "${INSTALL_DIR}" CACHE STRING "Audacious General plugin install directory")
 install(
   TARGETS audacious-discord-rpc
-  LIBRARY DESTINATION ${INSTALL_DIR}
-  RUNTIME DESTINATION ${INSTALL_DIR}
+  LIBRARY DESTINATION "${AUDRPC_INSTALL_PLUGIN_DIR}"
+  RUNTIME DESTINATION "${AUDRPC_INSTALL_PLUGIN_DIR}"
 )
