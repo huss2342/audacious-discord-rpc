@@ -14,6 +14,7 @@
 
 #pragma once
 
+#include <algorithm>
 #include <chrono>
 #include <list>
 #include <mutex>
@@ -86,7 +87,9 @@ class CoverArtCache {
               const std::string& val) {
           std::lock_guard<std::mutex> lk(this->cache_lock);
           std::string k = key(artist, album);
-          if ((2 * k.size()) + val.size() + TIMESTAMP_SIZE > opts.max_bytes) {
+          if (opts.max_bytes != 0
+              && (2 * k.size()) + val.size() + TIMESTAMP_SIZE
+                     > opts.max_bytes) {
                AUDDBG(
                    "Discord RPC: put() of an entry bigger than cache size "
                    "attempted!\r\n");

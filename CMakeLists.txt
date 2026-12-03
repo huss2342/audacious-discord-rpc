@@ -41,6 +41,10 @@ project(
     LANGUAGES CXX
 )
 
+include(CTest)
+find_package(Threads REQUIRED)
+option(ENABLE_COVERAGE "Instrument core unit tests with gcov" OFF)
+
 add_library(audacious-discord-rpc MODULE "src/audacious-discord-rpc.cpp")
 target_compile_features(audacious-discord-rpc PUBLIC cxx_std_23)
 target_include_directories(audacious-discord-rpc PRIVATE "include")
@@ -227,6 +231,44 @@ if(NOT DISABLE_RPC_CAF)
   endif()
 else()
   message(STATUS "DISABLE_RPC_CAF acknowledged, cover art fetching manually disabled.")
+endif()
+
+if(BUILD_TESTING)
+  add_executable(audacious-discord-rpc-tests "tests/test_core.cpp")
+  target_compile_features(audacious-discord-rpc-tests PRIVATE cxx_std_23)
+  target_compile_definitions(audacious-discord-rpc-tests PRIVATE
+    AUDRPC_FETCH_DEBOUNCE_MS=0
+    AUDRPC_FETCH_MAX_RETRIES=4
+  )
+  target_include_directories(audacious-discord-rpc-tests PRIVATE
+    "include"
+    ${AUDACIOUS_INCLUDE_DIRS}
+    "${discord-rpc_SOURCE_DIR}/include"
+    "${glaze_SOURCE_DIR}/include"
+  )
+  target_link_libraries(audacious-discord-rpc-tests PRIVATE
+    audcore
+    glaze::glaze
+    Threads::Threads
+  )
+  if(WIN32)
+    add_dependencies(audacious-discord-rpc-tests audacious)
+    target_include_directories(audacious-discord-rpc-tests PRIVATE
+      "${AUDACIOUS_INSTALL_DIR}/include"
+    )
+    target_link_directories(audacious-discord-rpc-tests PRIVATE
+      "${AUDACIOUS_INSTALL_DIR}/lib"
+    )
+  else()
+    target_link_directories(audacious-discord-rpc-tests PRIVATE
+      ${AUDACIOUS_LIBRARY_DIRS}
+    )
+  endif()
+  if(ENABLE_COVERAGE AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+    target_compile_options(audacious-discord-rpc-tests PRIVATE --coverage -O0 -g)
+    target_link_options(audacious-discord-rpc-tests PRIVATE --coverage)
+  endif()
+  add_test(NAME core-unit-tests COMMAND audacious-discord-rpc-tests)
 endif()
 
 # Once determined in the decision tree above, set the compile flag:

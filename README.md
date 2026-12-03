@@ -1,4 +1,4 @@
-# Audacious Discord RPC
+# Audacious Discord RPC for Windows + Linux
 
 Show the track playing in [Audacious](https://audacious-media-player.org/) as Discord Rich Presence on Linux and Windows.
 
@@ -54,6 +54,12 @@ cmake --build build --parallel
 ```
 
 Linux install destination comes from `pkg-config --variable=plugin_dir audacious`; Windows defaults to `C:/Program Files (x86)/Audacious/lib/audacious/General`. On Windows, set `-DCMAKE_INSTALL_PREFIX=...` to target a custom Audacious root.
+
+## Test and coverage
+
+Run the core unit tests with `ctest --test-dir build --output-on-failure`. Tests cover cache limits/expiry/concurrency, MusicBrainz and Cover Art Archive response handling, image selection, cancellation, and worker callbacks. Installer helpers have separate Windows and Linux fixture tests.
+
+For Linux line coverage, configure with `-DENABLE_COVERAGE=ON`, build, run CTest, then run `bash tests/check-coverage.sh`. CI enforces at least 95% line coverage across `cover-cache.hpp`, `covers.hpp`, and `cover-worker.hpp`. This threshold covers isolated plugin logic; live Audacious playback and Discord IPC remain integration paths.
 
 ## Privacy
 

@@ -22,8 +22,14 @@
 #include "cover-cache.hpp"
 #include "fetch.hpp"
 
-constexpr unsigned int FETCH_DEBOUNCE = 2000;  // [ms]
-constexpr unsigned int FETCH_MAX_RETRIES = 5;
+#ifndef AUDRPC_FETCH_DEBOUNCE_MS
+#     define AUDRPC_FETCH_DEBOUNCE_MS 2000
+#endif
+#ifndef AUDRPC_FETCH_MAX_RETRIES
+#     define AUDRPC_FETCH_MAX_RETRIES 5
+#endif
+constexpr unsigned int FETCH_DEBOUNCE = AUDRPC_FETCH_DEBOUNCE_MS;  // [ms]
+constexpr unsigned int FETCH_MAX_RETRIES = AUDRPC_FETCH_MAX_RETRIES;
 
 /* === Cache === */
 
