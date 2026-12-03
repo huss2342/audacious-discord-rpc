@@ -5,7 +5,12 @@ $pluginDir = Join-Path $fixture 'plugins'
 New-Item -ItemType Directory -Path $fixture | Out-Null
 try {
     Set-Content -LiteralPath $source -Value 'fixture-plugin'
-    & "$PSScriptRoot\..\tools\install.ps1" -PluginPath $source -PluginDir $pluginDir
+    Push-Location -LiteralPath $fixture
+    try {
+        & "$PSScriptRoot\..\tools\install.ps1" -PluginPath '.\input.dll' -PluginDir '.\plugins'
+    } finally {
+        Pop-Location
+    }
     $destination = Join-Path $pluginDir 'discord-rpc.dll'
     if ((Get-Content -LiteralPath $destination -Raw).Trim() -ne 'fixture-plugin') { throw 'Installed contents differ.' }
 

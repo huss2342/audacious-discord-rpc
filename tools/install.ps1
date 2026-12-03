@@ -21,7 +21,7 @@ if (-not $PluginDir) {
     $PluginDir = $candidates[0]
 }
 
-$PluginDir = [IO.Path]::GetFullPath($PluginDir)
+$PluginDir = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($PluginDir)
 $destination = Join-Path $PluginDir $pluginName
 
 if ($Uninstall) {
@@ -37,7 +37,7 @@ if ($Uninstall) {
 if (-not $PluginPath) {
     throw 'Pass -PluginPath with the built or downloaded discord-rpc.dll.'
 }
-$PluginPath = [IO.Path]::GetFullPath($PluginPath)
+$PluginPath = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($PluginPath)
 if (-not (Test-Path -LiteralPath $PluginPath -PathType Leaf)) {
     throw "Plugin file not found: $PluginPath"
 }
