@@ -7,66 +7,65 @@ Show the track playing in [Audacious](https://audacious-media-player.org/) as Di
 - Uses Discord's `Listening` activity with elapsed playback progress.
 - Choose whether Discord emphasizes the player, track title, or artist.
 - Optional album-cover lookup through MusicBrainz and Cover Art Archive. Network lookup is opt-in in the plugin settings.
-- Clears presence when playback stops or pauses; reconnects through the Discord IPC client.
+- Clears presence when playback stops or pauses and reconnects through the Discord IPC client.
 - Native Linux (`.so`) and Windows (`.dll`) builds. No Discord account token or credentials required.
 
 ## Install
 
-Download a matching `discord-rpc.so` or `discord-rpc.dll` from [Releases](https://github.com/huss2342/audacious-discord-rpc/releases/latest) when a release is available, or build the plugin from source using the steps below. Audacious must be installed outside a sandbox that blocks third-party plugins, and Discord desktop must be running.
+Download the archive for your operating system from [Releases](https://github.com/huss2342/audacious-discord-rpc/releases/latest). Use a native Audacious installation that can load third-party plugins, plus the Discord desktop app. Both prebuilt archives target x86-64-v2 CPUs.
+
+| Platform | Archive | Runtime requirements |
+| --- | --- | --- |
+| Windows | `audacious-discord-rpc-windows-x86_64.zip` | Windows 10 or newer and 64-bit Audacious 4.6.x from the [official download page](https://audacious-media-player.org/download). |
+| Linux | `audacious-discord-rpc-linux-x86_64.tar.gz` | Audacious 4.6+ and libcurl. The binary is built on Ubuntu 24.04 and needs compatible glibc and C++ runtimes. Build from source if your distribution cannot load it. |
+
+Release assets include a `SHA256SUMS.txt` file to verify the archive before extracting it. Use `sha256sum --check --ignore-missing SHA256SUMS.txt` on Linux or compare `Get-FileHash .\audacious-discord-rpc-windows-x86_64.zip -Algorithm SHA256` with the Windows entry on PowerShell.
+
+Close Audacious before installing or replacing the plugin.
 
 ### Linux
 
-Install with the helper (uses Audacious's `pkg-config` plugin directory by default):
+Extract the archive and run the bundled installer from the extraction directory.
 
 ```sh
-./tools/install.sh --plugin ~/Downloads/discord-rpc.so
+mkdir audacious-discord-rpc-linux-x86_64
+tar -xzf audacious-discord-rpc-linux-x86_64.tar.gz -C audacious-discord-rpc-linux-x86_64
+cd audacious-discord-rpc-linux-x86_64
+bash ./install.sh --plugin ./discord-rpc.so
 ```
 
-To install into a custom Audacious plugin directory, pass `--plugin-dir`. The helper never invokes `sudo`; use the appropriate privilege explicitly if the target is system-owned:
-
-```sh
-sudo ./tools/install.sh --plugin ~/Downloads/discord-rpc.so
-```
+The installer looks up the plugin directory via `pkg-config`, which may require your distribution's Audacious development package. If lookup fails, pass `--plugin-dir` with the full path to your installation's `General` plugin directory. For a system directory you cannot write to, run the same command with `sudo`.
 
 ### Windows
 
-Run PowerShell as a user with write access to the Audacious installation, then:
+In PowerShell, extract the archive and run the bundled installer with write access to the Audacious installation.
 
 ```powershell
-.\tools\install.ps1 -PluginPath "$HOME\Downloads\discord-rpc.dll"
+Expand-Archive .\audacious-discord-rpc-windows-x86_64.zip
+Set-Location .\audacious-discord-rpc-windows-x86_64
+.\install.ps1 -PluginPath .\discord-rpc.dll
 ```
 
-Pass `-PluginDir` to select a non-default `lib\audacious\General` directory. Both helpers refuse to overwrite an existing plugin unless `--force` / `-Force` is supplied. With force enabled, the current plugin is backed up beside the replacement.
+For a portable or custom Windows install, pass `-PluginDir` with the full path to its `lib\audacious\General` directory. If PowerShell blocks the downloaded script, you can copy `discord-rpc.dll` into that directory directly.
 
 ### Enable in Audacious
 
-Open **Services → Plug-Ins → General**, enable **Discord RPC**, and open **Settings** to adjust the display mode or album-cover lookup. Restart Audacious if its plugin list was already open during installation.
+Open Discord desktop, then start Audacious. Open **File → Settings → Plugins → General** and enable **Discord RPC**. Some Audacious interfaces expose the plugin list under **Services → Plug-Ins**. Select the plugin's **Settings** to adjust the display mode or opt in to album-cover lookup.
 
-To uninstall, use `./tools/install.sh --uninstall` on Linux or `./tools/install.ps1 -Uninstall` on Windows, with the same custom plugin-directory option if needed.
+### Update or uninstall
 
-## Build
+Close Audacious. To update, run the installer again with `--force` on Linux or `-Force` on Windows. The installer backs up the existing plugin beside the replacement. To uninstall from the extraction directory, run `bash ./install.sh --uninstall` or `.\install.ps1 -Uninstall`. Use the same custom directory option if you supplied one during installation.
 
-Requirements: CMake 3.20+, C++23 compiler, Git, Meson, and Audacious 4.6+ development files. Linux also needs cURL development files to enable optional cover lookup. Windows builds use MSYS2 MINGW64; CMake builds the required Audacious core and uses Windows WinHTTP for cover lookup.
+## Build and test
 
-```sh
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-cmake --build build --parallel
-```
-
-Linux install destination comes from `pkg-config --variable=plugin_dir audacious`; Windows defaults to `C:/Program Files (x86)/Audacious/lib/audacious/General`. On Windows, set `-DCMAKE_INSTALL_PREFIX=...` to target a custom Audacious root.
-
-## Test and coverage
-
-Run unit and local HTTP transport tests with `ctest --test-dir build --output-on-failure`. Tests cover cache limits/expiry/concurrency, MusicBrainz and Cover Art Archive response handling, image selection, cancellation, worker callbacks, and GET/HEAD/POST/PUT/custom methods, redirects, error statuses, and response limits. Installer helpers have separate Windows and Linux fixture tests.
-
-For Linux line coverage, configure with `-DENABLE_COVERAGE=ON`, build, run CTest, then run `bash tests/check-coverage.sh`. CI enforces at least 96% line coverage across `cover-cache.hpp`, `covers.hpp`, `cover-worker.hpp`, and the cURL transport adapter. The threshold covers isolated plugin logic; live Audacious playback and Discord IPC remain integration paths.
+See the [build and release guide](https://github.com/huss2342/audacious-discord-rpc/blob/main/docs/build-and-release.md) for platform dependencies, source builds, automated tests, and a desktop smoke test. [GitHub Actions](https://github.com/huss2342/audacious-discord-rpc/actions) runs the Windows and Linux suites and attaches coverage reports.
 
 ## Privacy
 
-Track title, artist, and album metadata are sent to Discord to display your activity. Cover lookup is disabled by default and, when enabled, sends a search query to MusicBrainz/Cover Art Archive. No Discord user token is collected or stored. The plugin communicates with Discord through its local desktop IPC endpoint.
+The plugin sends track title, artist, and album metadata to Discord through its local desktop IPC endpoint. Cover lookup is disabled by default. When enabled, it searches MusicBrainz by artist and album and requests artwork metadata from Cover Art Archive using the matching release ID. The plugin does not collect or store a Discord user token.
 
 ## Credits and license
 
-This project builds on the MIT-licensed work by onegen and the original Audacious RPC contributors. See [LICENCE](LICENCE) for required copyright notices. Discord IPC uses the MIT-licensed [discord-presence](https://github.com/EclipseMenu/discord-presence) library; JSON support uses [Glaze](https://github.com/stephenberry/glaze).
+This project builds on the MIT-licensed work by onegen and the original Audacious RPC contributors. See [LICENCE](LICENCE) for the copyright notices. Discord IPC uses the MIT-licensed [discord-presence fork](https://github.com/onegen-dev/discord-presence). JSON support uses [Glaze](https://github.com/stephenberry/glaze).
 
 Audacious, Discord, MusicBrainz, and Cover Art Archive are trademarks or services of their respective owners. This project is community-maintained and is not affiliated with them.
