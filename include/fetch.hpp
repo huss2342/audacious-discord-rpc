@@ -19,6 +19,7 @@
 
 #pragma once
 
+#include <cstddef>
 #include <stop_token>
 #include <string>
 #include <utility>
@@ -26,11 +27,12 @@
 
 /** Timeout */
 constexpr unsigned long FETCH_TIMEO = 15000;  // [ms]
+/** Maximum response body accepted from remote metadata services. */
 constexpr std::size_t FETCH_MAX_RESPONSE_BYTES = 4 * 1024 * 1024;
 /** User-Agent */
 inline constexpr const char* UA
-    = "Audacious-Discord-RPC/master "
-      "(+https://github.com/onegen-dev/audacious-discord-rpc)";
+    = "Audacious-Discord-RPC/2.4 "
+      "(+https://github.com/huss2342/audacious-discord-rpc)";
 
 /** Headers type (a vector of string×string pairs) */
 using Headers = std::vector<std::pair<std::string, std::string>>;

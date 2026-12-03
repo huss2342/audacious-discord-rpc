@@ -36,9 +36,19 @@ static int stopper_check(void* stopper_p, curl_off_t, curl_off_t, curl_off_t,
  * @param u Pointer to whatever was passed in CURLOPT_WRITEDATA
  * @return size_t Number of bytes actually handled
  */
-static size_t write_cb(void* c, size_t s, size_t n, void* u) {
-     static_cast<std::string*>(u)->append(static_cast<char*>(c), s * n);
-     return s * n;
+static size_t write_cb(void* data, size_t size, size_t count, void* user_data) {
+     auto& body = *static_cast<std::string*>(user_data);
+     if (size && count > static_cast<size_t>(-1) / size) return 0;
+     const size_t bytes = size * count;
+     if (body.size() > FETCH_MAX_RESPONSE_BYTES
+         || bytes > FETCH_MAX_RESPONSE_BYTES - body.size())
+          return 0;
+     try {
+          body.append(static_cast<char*>(data), bytes);
+     } catch (...) {
+          return 0;
+     }
+     return bytes;
 }
 
 FetchRes fetch(const std::string& url, const Headers& headers,
@@ -82,8 +92,15 @@ FetchRes fetch(const std::string& url, const Headers& headers,
 
      // Headers
      curl_slist* hl = nullptr;
-     for (const auto& [k, v] : headers)
-          hl = curl_slist_append(hl, (k + ": " + v).c_str());
+     for (const auto& [k, v] : headers) {
+          curl_slist* next = curl_slist_append(hl, (k + ": " + v).c_str());
+          if (!next) {
+               curl_slist_free_all(hl);
+               curl_easy_cleanup(c);
+               return {.status_exe = CURLE_OUT_OF_MEMORY};
+          }
+          hl = next;
+     }
      curl_easy_setopt(c, CURLOPT_HTTPHEADER, hl);
 
      // Stop token

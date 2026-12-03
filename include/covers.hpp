@@ -14,10 +14,14 @@
 #include <glaze/glaze.hpp>
 
 #include <algorithm>
+#include <chrono>
+#include <map>
 #include <optional>
 #include <stop_token>
 #include <string>
+#include <string_view>
 #include <thread>
+#include <vector>
 
 #include "cover-cache.hpp"
 #include "fetch.hpp"
