@@ -1,0 +1,61 @@
+name: Build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential cmake curl git libcurl4-openssl-dev libglib2.0-dev libxml2-dev meson ninja-build pkg-config
+      - name: Build Audacious core headers and libraries
+        run: |
+          curl -fsSL https://distfiles.audacious-media-player.org/audacious-4.6.2.tar.bz2 -o "$RUNNER_TEMP/audacious.tar.bz2"
+          mkdir "$RUNNER_TEMP/audacious-src"
+          tar -xjf "$RUNNER_TEMP/audacious.tar.bz2" -C "$RUNNER_TEMP/audacious-src" --strip-components=1
+          meson setup "$RUNNER_TEMP/audacious-build" "$RUNNER_TEMP/audacious-src" --prefix="$RUNNER_TEMP/audacious-install" --libdir=lib -Dqt=false -Dgtk=false -Ddbus=false
+          meson compile -C "$RUNNER_TEMP/audacious-build"
+          meson install -C "$RUNNER_TEMP/audacious-build"
+          echo "PKG_CONFIG_PATH=$RUNNER_TEMP/audacious-install/lib/pkgconfig:$RUNNER_TEMP/audacious-install/share/pkgconfig" >> "$GITHUB_ENV"
+          echo "LD_LIBRARY_PATH=$RUNNER_TEMP/audacious-install/lib" >> "$GITHUB_ENV"
+      - name: Build plugin
+        run: |
+          pkg-config --modversion audacious
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$RUNNER_TEMP/audacious-install"
+          cmake --build build --parallel 2
+      - name: Test Linux installer
+        run: bash tests/test-install.sh
+
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          update: true
+          install: >-
+            base-devel
+            git
+            mingw-w64-x86_64-cmake
+            mingw-w64-x86_64-glib2
+            mingw-w64-x86_64-meson
+            mingw-w64-x86_64-ninja
+            mingw-w64-x86_64-pkgconf
+            mingw-w64-x86_64-toolchain
+      - name: Build plugin
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --parallel 2
+      - name: Test Windows installer
+        shell: pwsh
+        run: .\tests\test-install.ps1

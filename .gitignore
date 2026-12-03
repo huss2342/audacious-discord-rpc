@@ -1,0 +1,25 @@
+# Makefile stuff
+CMakeCache.txt
+cmake_install.cmake
+CMakeFiles
+
+# Built stuff
+build
+*.zip
+*.dll
+*.so
+*.a
+
+# Build fragments
+compile_commands.json
+
+# Cache
+.cache
+
+# Local credentials and editor state
+.env
+.env.*
+!.env.example
+.vscode/
+*.pem
+*.key
