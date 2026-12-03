@@ -159,7 +159,7 @@ class CoverArtCache {
                    uselist.size());  // Just a sanity check, should NEVER happen
 
           while (this->is_overflowing()) {
-               // Evict the least frequently used item (LRU)
+                // Evict the least recently used item.
                const std::string& k_lru = uselist.back();
                auto it = cachemap.find(k_lru);
                if (it != cachemap.end()) drop(k_lru, it);

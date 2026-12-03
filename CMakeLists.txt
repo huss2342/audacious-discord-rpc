@@ -242,28 +242,12 @@ if(BUILD_TESTING)
   )
   target_include_directories(audacious-discord-rpc-tests PRIVATE
     "include"
-    ${AUDACIOUS_INCLUDE_DIRS}
-    "${discord-rpc_SOURCE_DIR}/include"
     "${glaze_SOURCE_DIR}/include"
   )
   target_link_libraries(audacious-discord-rpc-tests PRIVATE
-    audcore
     glaze::glaze
     Threads::Threads
   )
-  if(WIN32)
-    add_dependencies(audacious-discord-rpc-tests audacious)
-    target_include_directories(audacious-discord-rpc-tests PRIVATE
-      "${AUDACIOUS_INSTALL_DIR}/include"
-    )
-    target_link_directories(audacious-discord-rpc-tests PRIVATE
-      "${AUDACIOUS_INSTALL_DIR}/lib"
-    )
-  else()
-    target_link_directories(audacious-discord-rpc-tests PRIVATE
-      ${AUDACIOUS_LIBRARY_DIRS}
-    )
-  endif()
   if(ENABLE_COVERAGE AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
     target_compile_options(audacious-discord-rpc-tests PRIVATE --coverage -O0 -g)
     target_link_options(audacious-discord-rpc-tests PRIVATE --coverage)

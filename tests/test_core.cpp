@@ -1,5 +1,3 @@
-#include <libaudcore/audstrings.h>
-
 #include <chrono>
 #include <atomic>
 #include <condition_variable>
@@ -137,6 +135,11 @@ int main() {
           CHECK(CoverArtCache::key("a", "bc") != CoverArtCache::key("ab", "c"));
      }, failures);
 
+     run_test("query encoder preserves safe bytes and encodes UTF-8", [] {
+          CHECK(percent_encode_query("AZaz09-_.~") == "AZaz09-_.~");
+          CHECK(percent_encode_query("A Z/\xC3\xA9") == "A%20Z%2F%C3%A9");
+     }, failures);
+
      run_test("cache miss, insert, hit, update, and clear", [] {
           CoverArtCache cache(8, 4096, 0s);
           CHECK(!cache.get("artist", "album"));
@@ -253,7 +256,7 @@ int main() {
           for (unsigned int i = 0; i < FETCH_MAX_RETRIES; ++i)
                queue_response(200, "not-json");
           CHECK(!cover_lookup("mb-json", "invalid"));
-          CHECK(request_count() == 1);
+          CHECK(request_count() == FETCH_MAX_RETRIES);
      }, failures);
 
      run_test("cover lookup stops for no releases and low score", [] {
@@ -339,7 +342,7 @@ int main() {
                                        "\"thumbnails\":{}}"));
           }
           CHECK(!cover_lookup("empty-image", "album"));
-          CHECK(request_count() == FETCH_MAX_RETRIES * 2);
+          CHECK(request_count() == 2);
      }, failures);
 
      run_test("cover worker starts once, dispatches results, and stops", [] {

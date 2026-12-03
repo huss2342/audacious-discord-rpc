@@ -79,6 +79,4 @@ jobs:
         shell: pwsh
         run: .\tests\test-install.ps1
       - name: Test Windows core
-        run: |
-          export PATH="$PWD/build/_deps/audacious-install/lib:$PATH"
-          ctest --test-dir build --output-on-failure
+        run: ctest --test-dir build --output-on-failure

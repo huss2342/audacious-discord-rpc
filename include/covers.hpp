@@ -51,6 +51,24 @@ inline std::string esc_quotes(const std::string& s) {
      return r;
 }
 
+inline std::string percent_encode_query(const std::string& value) {
+     constexpr char hex[] = "0123456789ABCDEF";
+     std::string encoded;
+     encoded.reserve(value.size());
+     for (unsigned char byte : value) {
+          if ((byte >= 'A' && byte <= 'Z') || (byte >= 'a' && byte <= 'z')
+              || (byte >= '0' && byte <= '9') || byte == '-' || byte == '_'
+              || byte == '.' || byte == '~') {
+               encoded.push_back(static_cast<char>(byte));
+          } else {
+               encoded.push_back('%');
+               encoded.push_back(hex[byte >> 4]);
+               encoded.push_back(hex[byte & 0x0F]);
+          }
+     }
+     return encoded;
+}
+
 inline bool stop_sleep(unsigned int ms, const std::stop_token& stop) {
      constexpr unsigned int SLICE = 100;  // [ms]
      for (unsigned int slept = 0; slept < ms; slept += SLICE) {
@@ -164,8 +182,7 @@ inline std::optional<std::string> cover_lookup(const std::string& artist,
                           + " AND NOT status:\"Pseudo-Release\"";
           std::string req
               = "https://musicbrainz.org/ws/2/release?query="
-                + static_cast<std::string>(str_encode_percent(q.c_str()))
-                + "&fmt=json";
+                 + percent_encode_query(q) + "&fmt=json";
 
           // MB (get release MBID)
           if (stop.stop_requested()) return std::nullopt;
