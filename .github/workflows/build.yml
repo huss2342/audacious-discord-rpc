@@ -41,7 +41,9 @@ jobs:
           echo "c295c65bdaae71775b4fa9eb206799c627b383c4f45444d637c714196daf8077  $RUNNER_TEMP/audacious-plugins.tar.bz2" | sha256sum -c -
           mkdir "$RUNNER_TEMP/audacious-plugins-src"
           tar -xjf "$RUNNER_TEMP/audacious-plugins.tar.bz2" -C "$RUNNER_TEMP/audacious-plugins-src" --strip-components=1
-          meson setup "$RUNNER_TEMP/audacious-plugins-build" "$RUNNER_TEMP/audacious-plugins-src" --prefix="$RUNNER_TEMP/audacious-install" --libdir=lib -Dqt=false -Dgtk=false
+          meson setup "$RUNNER_TEMP/audacious-plugins-build" "$RUNNER_TEMP/audacious-plugins-src" \
+            --prefix="$RUNNER_TEMP/audacious-install" --libdir=lib -Dqt=false -Dgtk=false \
+            -Dneon=false -Dflac=false -Dmpg123=false -Dopus=false -Dvorbis=false -Dwavpack=false
           ninja -C "$RUNNER_TEMP/audacious-plugins-build" src/sdlout/sdlout.so src/tonegen/tonegen.so
           plugin_dir="$(pkg-config --variable=plugin_dir audacious)"
           install -Dm755 "$RUNNER_TEMP/audacious-plugins-build/src/sdlout/sdlout.so" "$plugin_dir/Output/sdlout.so"

@@ -27,7 +27,7 @@ def read_exact(connection, size, deadline):
         connection.settimeout(remaining)
         chunk = connection.recv(size - len(data))
         if not chunk:
-            raise RuntimeError("Audacious disconnected before sending activity")
+            raise RuntimeError("Audacious disconnected before sending the expected IPC frame")
         data.extend(chunk)
     return data
 
@@ -83,6 +83,15 @@ def verify_activity(connection, deadline):
         return
 
 
+def verify_activity_cleared(connection, deadline):
+    while True:
+        opcode, packet = read_frame(connection, deadline)
+        if opcode == 1 and packet.get("cmd") == "SET_ACTIVITY":
+            args = packet.get("args", {})
+            if "pid" in args and args.get("activity") is None:
+                return
+
+
 def stop_audacious(process):
     if process.poll() is None:
         process.terminate()
@@ -128,6 +137,7 @@ def smoke_test(audacious, plugin):
                     code = stop_audacious(process)
                     if code != 0:
                         raise RuntimeError(f"Audacious failed during shutdown: {code}")
+                    verify_activity_cleared(connection, time.monotonic() + 5)
             except Exception:
                 if process.poll() is None:
                     process.kill()
@@ -136,7 +146,7 @@ def smoke_test(audacious, plugin):
                 print(log.read(), file=sys.stderr, end="")
                 raise
 
-    print("Audacious played a generated tone and sent Discord Listening activity.")
+    print("Audacious published Listening activity for a generated tone and cleared it on exit.")
 
 
 def main():

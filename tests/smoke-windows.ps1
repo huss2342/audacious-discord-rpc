@@ -50,11 +50,15 @@ try {
 
     $player = Join-Path $fixture 'player'
     $configRoot = Join-Path $fixture 'config'
-    $profile = Join-Path $configRoot 'audacious'
+    $instance = 9
+    $profile = Join-Path $configRoot "audacious-$instance"
     $input = Join-Path $fixture 'fixture.wav'
     $output = Join-Path $fixture 'output'
     New-Item -ItemType Directory -Path $player, $profile, $output | Out-Null
-    Expand-Archive -LiteralPath $AudaciousArchive -DestinationPath $player
+    & tar.exe -xf $AudaciousArchive -C $player
+    if ($LASTEXITCODE -ne 0) {
+        throw 'Could not extract the Audacious portable archive.'
+    }
     $plugins = Join-Path $player 'lib/audacious'
     $general = Join-Path $plugins 'General'
     & "$PSScriptRoot/../tools/install.ps1" -PluginPath $plugin -PluginDir $general
@@ -87,7 +91,7 @@ save_original=FALSE
     $processInfo.UseShellExecute = $false
     $processInfo.CreateNoWindow = $true
     $processInfo.RedirectStandardError = $true
-    $processInfo.Arguments = "-HqV `"$input`""
+    $processInfo.Arguments = "-$instance -HqV `"$input`""
     # Use DLLs shipped with Audacious and Windows, as on an end user's system.
     $processInfo.EnvironmentVariables['PATH'] = "$bin;$env:SystemRoot\System32;$env:SystemRoot"
     $processInfo.EnvironmentVariables['XDG_CONFIG_HOME'] = $configRoot
@@ -123,5 +127,14 @@ save_original=FALSE
         ($resolved.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
         throw "Unexpected fixture directory: $fixture"
     }
-    Remove-Item -LiteralPath $resolved.FullName -Recurse -Force
+    # The upstream D-Bus helper can briefly retain a lock after playback ends.
+    for ($attempt = 0; $attempt -lt 10; $attempt++) {
+        try {
+            Remove-Item -LiteralPath $resolved.FullName -Recurse -Force
+            break
+        } catch {
+            if ($attempt -eq 9) { throw }
+            Start-Sleep -Milliseconds 500
+        }
+    }
 }
